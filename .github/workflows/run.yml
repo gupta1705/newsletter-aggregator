@@ -2,9 +2,9 @@ name: Newsletter Curator
 
 on:
   schedule:
-    # Runs every 3 days at 7:00 AM UTC (12:30 PM IST)
+    # Runs every 4 days at 7:00 AM UTC (12:30 PM IST)
     # Cron: minute hour day-of-month month day-of-week
-    - cron: '0 7 */3 * *'
+    - cron: '0 7 */4 * *'
   workflow_dispatch: # Manual trigger from GitHub UI
 
 jobs:
