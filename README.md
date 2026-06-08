@@ -1,0 +1,50 @@
+# Newsletter Aggregator
+
+## Overview
+
+The Newsletter Aggregator is a 5-layer automated pipeline that fetches fresh articles from various technology and startup sources, uses AI to curate the most impactful stories, builds a beautiful HTML email digest, and automatically emails it to a list of subscribers.
+
+## Architecture
+
+The pipeline runs sequentially in 5 distinct layers:
+1. **Config Loading**: Reads defined sources and email recipients.
+2. **Fetcher**: Pulls recent articles via RSS feeds or intelligent Web Scraping. It automatically handles duplicate detection and avoids previously sent articles.
+3. **Curator**: Uses Groq AI (Llama 3 models) to filter, select, and summarize the best stories based on a tailored editorial policy, producing structured JSON data.
+4. **Builder**: Renders the AI's curated JSON output into a clean, modern HTML email using Jinja2 templates.
+5. **Sender**: Dispatches the finalized email via SMTP/Gmail and updates the local cache to ensure stories are never sent twice.
+
+## Technology Stack
+
+- **Core Language:** Python 3
+- **Key Libraries:** 
+  - `feedparser` (RSS/Atom feed parsing)
+  - `requests` (HTTP requests for scraping & APIs)
+  - `beautifulsoup4` (HTML parsing and extraction)
+  - `jinja2` (HTML email templating)
+  - `python-dotenv` (Secure environment variable management)
+- **AI Provider:** Groq (Llama 3 models) - Chosen for its ultra-fast inference speeds to quickly process dozens of articles.
+
+## Setup & Configuration
+
+1. **Install Dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. **Environment Variables:**
+   Create a `.env` file in the project root with your credentials:
+   ```env
+   GROQ_API_KEY=your_groq_api_key
+   GMAIL_APP_PASSWORD=your_gmail_app_password
+   ```
+3. **Configuration:**
+   - **Sources:** Add/remove RSS feeds or websites in `config/sources.json`.
+   - **Recipients:** Manage your mailing list in `config/recipients.json`.
+   - **AI Prompt:** Fine-tune the editorial policy and focus areas inside `curator.py`.
+   - **Email Design:** Modify `templates/digest.html` to change colors, fonts, or layout.
+
+## Usage
+
+Simply run the main orchestrator script to kick off the entire process:
+```bash
+python main.py
+```

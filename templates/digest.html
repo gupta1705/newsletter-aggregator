@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Newsletter Digest - {{ date }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f0f4f8;font-family:'Segoe UI',Arial,Helvetica,sans-serif">
+<div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08)">
+
+  <div style="background:linear-gradient(135deg,#17324d 0%,#2E5FA3 100%);padding:32px 32px 28px">
+    <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:700;letter-spacing:0">
+      Startup &amp; Media Digest
+    </h1>
+    <p style="margin:8px 0 0;color:#c7d8ec;font-size:14px;font-weight:400">
+      {{ date }} &middot; {{ count }} impactful stories
+    </p>
+  </div>
+
+  <div style="padding:20px 32px 8px;border-bottom:1px solid #e8eef5">
+    <p style="margin:0;font-size:14px;color:#555;line-height:1.6">
+      A flexible, impact-led digest with extra attention on startups, media,
+      creator economy, content tooling, and smaller companies making strategic moves.
+    </p>
+  </div>
+
+  {% if media_stories %}
+  <div style="padding:22px 32px 6px;background:#f7fbfb;border-bottom:1px solid #dceaea">
+    <h2 style="margin:0;color:#0f4d4a;font-size:15px;line-height:1.4;font-weight:700;text-transform:uppercase;letter-spacing:0.8px">
+      Media &amp; Content Startups
+    </h2>
+  </div>
+  {% for story in media_stories %}
+  <div style="padding:22px 32px;border-bottom:1px solid #dceaea;background:#fbfefe">
+    <div style="margin-bottom:8px">
+      <span style="font-size:11px;color:#777;text-transform:uppercase;letter-spacing:0.8px;font-weight:600">
+        {{ story.source }}
+      </span>
+      <span style="background:#ddf3ee;color:#0f4d4a;font-size:10px;font-weight:600;
+                    padding:3px 10px;border-radius:12px;margin-left:8px;text-transform:uppercase;
+                    letter-spacing:0.5px">
+        {{ story.theme or "Media" }}
+      </span>
+    </div>
+    <h3 style="margin:4px 0 10px;font-size:17px;color:#1a1a1a;line-height:1.45;font-weight:600">
+      {{ story.title }}
+    </h3>
+    <p style="margin:0 0 12px;font-size:14px;color:#444;line-height:1.65">
+      {{ story.summary }}
+    </p>
+    <a href="{{ story.url }}"
+       style="color:#0f4d4a;font-size:13px;text-decoration:none;font-weight:600;
+              border-bottom:1px solid #0f4d4a;padding-bottom:1px"
+       target="_blank">
+      Read full story &rarr;
+    </a>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if stories %}
+  <div style="padding:20px 32px 6px;background:#ffffff;border-bottom:1px solid #e8eef5">
+    <h2 style="margin:0;color:#17324d;font-size:15px;line-height:1.4;font-weight:700;text-transform:uppercase;letter-spacing:0.8px">
+      Impact Stories
+    </h2>
+  </div>
+  {% for story in stories %}
+  <div style="padding:22px 32px;border-bottom:1px solid #e8eef5">
+    <div style="margin-bottom:8px">
+      <span style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.8px;font-weight:600">
+        {{ story.source }}
+      </span>
+      {% if story.theme %}
+      <span style="background:#e8f0fb;color:#17324d;font-size:10px;font-weight:600;
+                    padding:3px 10px;border-radius:12px;margin-left:8px;text-transform:uppercase;
+                    letter-spacing:0.5px">
+        {{ story.theme }}
+      </span>
+      {% endif %}
+    </div>
+    <h3 style="margin:4px 0 10px;font-size:17px;color:#1a1a1a;line-height:1.45;font-weight:600">
+      {{ story.title }}
+    </h3>
+    <p style="margin:0 0 12px;font-size:14px;color:#444;line-height:1.65">
+      {{ story.summary }}
+    </p>
+    <a href="{{ story.url }}"
+       style="color:#2E5FA3;font-size:13px;text-decoration:none;font-weight:600;
+              border-bottom:1px solid #2E5FA3;padding-bottom:1px"
+       target="_blank">
+      Read full story &rarr;
+    </a>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <div style="background:#f8f9fb;padding:24px 32px;text-align:center">
+    <p style="margin:0 0 4px;font-size:12px;color:#999">
+      Curated automatically by Newsletter Curator &middot; {{ date }}
+    </p>
+    <p style="margin:0;font-size:11px;color:#bbb">
+      Flexible story count. Delivered stories are remembered so they are not repeated.
+    </p>
+  </div>
+
+</div>
+
+<div style="height:32px"></div>
+</body>
+</html>

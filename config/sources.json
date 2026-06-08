@@ -1,0 +1,54 @@
+{
+  "sources": [
+    {
+      "name": "StrictlyVC",
+      "url": "https://strictlyvc.com",
+      "type": "web"
+    },
+    {
+      "name": "Y Combinator",
+      "url": "https://www.ycombinator.com/blog/rss/",
+      "type": "rss"
+    },
+    {
+      "name": "a16z Newsletter",
+      "url": "https://a16z.com/news-content/",
+      "type": "web"
+    },
+    {
+      "name": "First Round Review",
+      "url": "https://review.firstround.com",
+      "type": "web"
+    },
+    {
+      "name": "Reforge",
+      "url": "https://www.reforge.com",
+      "type": "web"
+    },
+    {
+      "name": "Not Boring",
+      "url": "https://www.notboring.co",
+      "type": "web"
+    },
+    {
+      "name": "Product Hunt",
+      "url": "https://www.producthunt.com",
+      "type": "web"
+    },
+    {
+      "name": "VentureBeat",
+      "url": "https://venturebeat.com",
+      "type": "web"
+    },
+    {
+      "name": "Inc42",
+      "url": "https://inc42.com/feed/",
+      "type": "rss"
+    },
+    {
+      "name": "TechCrunch",
+      "url": "https://techcrunch.com/feed/",
+      "type": "rss"
+    }
+  ]
+}

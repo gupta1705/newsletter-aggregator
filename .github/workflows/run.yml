@@ -1,0 +1,55 @@
+name: Newsletter Curator
+
+on:
+  schedule:
+    # Runs every 3 days at 7:00 AM UTC (12:30 PM IST)
+    # Cron: minute hour day-of-month month day-of-week
+    - cron: '0 7 */3 * *'
+  workflow_dispatch: # Manual trigger from GitHub UI
+
+jobs:
+  curate-and-send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run newsletter curator
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          NEWSLETTER_MIN_STORIES: ${{ vars.NEWSLETTER_MIN_STORIES }}
+          NEWSLETTER_MAX_STORIES: ${{ vars.NEWSLETTER_MAX_STORIES }}
+          EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NEWSLETTER_FROM: ${{ secrets.NEWSLETTER_FROM }}
+          NEWSLETTER_FROM_NAME: ${{ vars.NEWSLETTER_FROM_NAME }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_USE_SSL: ${{ vars.SMTP_USE_SSL }}
+          SMTP_STARTTLS: ${{ vars.SMTP_STARTTLS }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python main.py
+
+      - name: Commit URL cache and archive
+        run: |
+          git config user.email "newsletter-bot@users.noreply.github.com"
+          git config user.name "Newsletter Bot"
+          git add seen_urls.json seen_article_fingerprints.json discovery_cache.json archive/
+          git diff --staged --quiet || \
+            git commit -m "Issue $(date +%Y-%m-%d) [skip ci]"
+          git push

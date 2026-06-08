@@ -1,0 +1,20 @@
+# Environment secrets — NEVER commit
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Temp extraction files
+extract.ps1
+doc_content.txt
+
+# Local email previews
+outbox/
