@@ -7,6 +7,9 @@ on:
     - cron: '0 7 */4 * *'
   workflow_dispatch: # Manual trigger from GitHub UI
 
+permissions:
+  contents: write  # Required to push cache updates back to the repo
+
 jobs:
   curate-and-send:
     runs-on: ubuntu-latest
@@ -29,18 +32,7 @@ jobs:
       - name: Run newsletter curator
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          NEWSLETTER_MIN_STORIES: ${{ vars.NEWSLETTER_MIN_STORIES }}
-          NEWSLETTER_MAX_STORIES: ${{ vars.NEWSLETTER_MAX_STORIES }}
-          EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          NEWSLETTER_FROM: ${{ secrets.NEWSLETTER_FROM }}
-          NEWSLETTER_FROM_NAME: ${{ vars.NEWSLETTER_FROM_NAME }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ vars.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          SMTP_USE_SSL: ${{ vars.SMTP_USE_SSL }}
-          SMTP_STARTTLS: ${{ vars.SMTP_STARTTLS }}
+          EMAIL_PROVIDER: gmail
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: python main.py
