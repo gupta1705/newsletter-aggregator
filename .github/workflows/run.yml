@@ -2,9 +2,9 @@ name: Newsletter Curator
 
 on:
   schedule:
-    # Runs every 4 days at 7:00 AM UTC (12:30 PM IST)
+    # Runs every 2 days at 03:30 UTC (9:00 AM IST)
     # Cron: minute hour day-of-month month day-of-week
-    - cron: '0 7 */4 * *'
+    - cron: '30 3 */2 * *'
   workflow_dispatch: # Manual trigger from GitHub UI
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
 
       - name: Run newsletter curator
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           EMAIL_PROVIDER: gmail
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}

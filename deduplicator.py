@@ -1,123 +1,82 @@
 """
 Semantic Deduplicator (Issue 2)
-Uses Groq AI to detect topic-level duplicate stories across different sources,
+Uses Claude to detect topic-level duplicate stories across different sources,
 even when headlines are completely different.
 
 Two-pass approach:
   Pass 1: Within-batch dedup (batches of ~25 stories)
   Pass 2: Cross-batch title reconciliation
 
-Uses llama-3.1-8b-instant — fast, cheap, and well within Groq free-tier limits.
+Provider: Anthropic Claude (claude-sonnet-4-6) via the official SDK.
 Typical run: ~5 API calls total (4 batches + 1 cross-batch).
+Fails open — if the API errors, all stories are kept.
 """
 
-import json
 import os
-import time
 
-import requests
+import anthropic
 
-GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEDUP_MODEL = "llama-3.1-8b-instant"
+MODEL = "claude-sonnet-4-6"
+MAX_TOKENS = 4096
 BATCH_SIZE = 25
-MAX_RETRIES = 3
-RETRY_DELAY_BASE = 5
+
+# Strict JSON schema shared by both dedup passes.
+_DEDUP_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "unique_indices": {"type": "array", "items": {"type": "integer"}},
+        "duplicate_groups": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "kept": {"type": "integer"},
+                    "dropped": {"type": "array", "items": {"type": "integer"}},
+                    "reason": {"type": "string"},
+                },
+                "required": ["kept", "dropped", "reason"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["unique_indices", "duplicate_groups"],
+    "additionalProperties": False,
+}
 
 
 # ---------------------------------------------------------------------------
-# Groq API helper
+# Claude API helper
 # ---------------------------------------------------------------------------
 
-def _call_groq(prompt, api_key):
-    """Make a single Groq API call with retry logic. Returns parsed JSON or None."""
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }
-
-    for attempt in range(1, MAX_RETRIES + 1):
-        try:
-            payload = {
-                "model": DEDUP_MODEL,
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": "You are a helpful assistant that responds only in valid JSON.",
-                    },
-                    {
-                        "role": "user",
-                        "content": prompt,
-                    },
-                ],
-                "temperature": 0.1,
-                "max_tokens": 2048,
-                # Native JSON mode — prevents conversational preamble breaking json.loads()
-                "response_format": {"type": "json_object"},
-            }
-
-            response = requests.post(
-                GROQ_API_URL,
-                headers=headers,
-                json=payload,
-                timeout=30,
-            )
-
-            if response.status_code == 200:
-                text = response.json()["choices"][0]["message"]["content"].strip()
-                return _parse_json(text)
-
-            if response.status_code == 429:
-                wait = RETRY_DELAY_BASE * attempt
-                if attempt < MAX_RETRIES:
-                    print(f"    Dedup rate limited. Waiting {wait}s...")
-                    time.sleep(wait)
-                    continue
-                else:
-                    print(f"    Dedup rate limited after {MAX_RETRIES} retries. Skipping this batch.")
-                    return None
-
-            print(f"    Dedup API error {response.status_code}: {response.text[:200]}")
-            return None
-
-        except requests.exceptions.RequestException as e:
-            if attempt < MAX_RETRIES:
-                time.sleep(RETRY_DELAY_BASE * attempt)
-                continue
-            print(f"    Dedup network error: {e}")
-            return None
-
-    return None
-
-
-def _parse_json(text):
-    """Parse JSON from Groq response, handling markdown fences."""
-    if text.startswith("```"):
-        lines = text.split("\n")
-        end = len(lines) - 1 if lines[-1].strip() == "```" else len(lines)
-        text = "\n".join(lines[1:end]).strip()
-        if text.startswith("json"):
-            text = text[4:].strip()
+def _call_claude(prompt, client):
+    """Make a single Claude API call. Returns parsed JSON or None on failure."""
+    import json
 
     try:
+        response = client.messages.create(
+            model=MODEL,
+            max_tokens=MAX_TOKENS,
+            system="You are a precise duplicate-news detector. Respond only with the requested JSON.",
+            output_config={"format": {"type": "json_schema", "schema": _DEDUP_SCHEMA}},
+            messages=[{"role": "user", "content": prompt}],
+        )
+        text = next((b.text for b in response.content if b.type == "text"), "")
         return json.loads(text)
-    except json.JSONDecodeError:
-        start_idx = text.find("{")
-        end_idx = text.rfind("}") + 1
-        if start_idx != -1 and end_idx > start_idx:
-            try:
-                return json.loads(text[start_idx:end_idx])
-            except json.JSONDecodeError:
-                pass
-    return None
+    except anthropic.APIError as e:
+        print(f"    Dedup API error: {e}")
+        return None
+    except (ValueError, KeyError) as e:
+        print(f"    Dedup parse error: {e}")
+        return None
 
 
 # ---------------------------------------------------------------------------
 # Pass 1 — Within-batch dedup
 # ---------------------------------------------------------------------------
 
-def _dedup_batch(batch, batch_idx, api_key):
+def _dedup_batch(batch, batch_idx, client):
     """
-    Send a batch of stories to Groq and ask it to identify topic-level
+    Send a batch of stories to Claude and ask it to identify topic-level
     duplicates. Returns a list of 0-indexed indices to keep.
     """
     stories_text = "\n".join(
@@ -134,18 +93,14 @@ For each group of duplicates, pick the single best version (most informative tit
 
 Stories that are unique (no duplicates) must ALSO appear in unique_indices.
 
-Return ONLY valid JSON:
-{{
-  "unique_indices": [1, 3, 5],
-  "duplicate_groups": [
-    {{"kept": 1, "dropped": [2], "reason": "Both cover same funding round"}}
-  ]
-}}
+Return:
+  unique_indices: the 1-based indices to keep (e.g. [1, 3, 5])
+  duplicate_groups: for each duplicate group, the kept index, the dropped indices, and a short reason
 
 STORIES:
 {stories_text}"""
 
-    result = _call_groq(prompt, api_key)
+    result = _call_claude(prompt, client)
     if not result or "unique_indices" not in result:
         # Fail-safe: keep all stories if API fails
         return list(range(len(batch)))
@@ -172,7 +127,7 @@ STORIES:
 # Pass 2 — Cross-batch title reconciliation
 # ---------------------------------------------------------------------------
 
-def _cross_batch_dedup(stories, api_key):
+def _cross_batch_dedup(stories, client):
     """
     After within-batch dedup, check for remaining duplicates across batches
     using titles only (lightweight call).
@@ -191,18 +146,14 @@ Identify any remaining stories that cover the SAME event or topic even with diff
 
 If there are NO duplicates, return ALL indices as unique.
 
-Return ONLY valid JSON:
-{{
-  "unique_indices": [1, 2, 3],
-  "duplicate_groups": [
-    {{"kept": 1, "dropped": [5], "reason": "Same topic"}}
-  ]
-}}
+Return:
+  unique_indices: the 1-based indices to keep
+  duplicate_groups: for each duplicate group, the kept index, the dropped indices, and a short reason
 
 TITLES:
 {titles_text}"""
 
-    result = _call_groq(prompt, api_key)
+    result = _call_claude(prompt, client)
     if not result or "unique_indices" not in result:
         return stories  # fail-safe: keep all
 
@@ -228,7 +179,7 @@ TITLES:
 
 def semantic_dedupe(stories):
     """
-    Use Groq AI to remove topic-level duplicates from the story list.
+    Use Claude to remove topic-level duplicates from the story list.
 
     Two-pass approach:
       1. Within-batch dedup (batches of ~25 stories)
@@ -236,14 +187,15 @@ def semantic_dedupe(stories):
 
     Falls back gracefully if the API is unavailable — keeps all stories.
     """
-    api_key = os.environ.get("GROQ_API_KEY")
-    if not api_key:
-        print("Skipping semantic dedup: GROQ_API_KEY not set")
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        print("Skipping semantic dedup: ANTHROPIC_API_KEY not set")
         return stories
 
     if len(stories) <= 5:
         print(f"Only {len(stories)} stories — skipping semantic dedup")
         return stories
+
+    client = anthropic.Anthropic()
 
     num_batches = (len(stories) + BATCH_SIZE - 1) // BATCH_SIZE
     print(f"\nSemantic dedup: {len(stories)} stories in {num_batches} batches")
@@ -258,22 +210,17 @@ def semantic_dedupe(stories):
 
     for idx, batch in enumerate(batches):
         print(f"  Pass 1 — Batch {idx + 1}/{len(batches)} ({len(batch)} stories)...")
-        kept_indices = _dedup_batch(batch, idx, api_key)
+        kept_indices = _dedup_batch(batch, idx, client)
         batch_survivors = [batch[i] for i in kept_indices if i < len(batch)]
         print(f"    Kept {len(batch_survivors)}/{len(batch)} stories")
         survivors.extend(batch_survivors)
-
-        # Small delay between batches to stay within free-tier rate limits
-        if idx < len(batches) - 1:
-            time.sleep(1)
 
     print(f"\n  Pass 1 result: {len(stories)} → {len(survivors)} stories")
 
     # Pass 2: Cross-batch reconciliation
     if len(batches) > 1:
         print(f"  Pass 2 — Cross-batch check on {len(survivors)} stories...")
-        time.sleep(1)  # rate limit courtesy
-        final = _cross_batch_dedup(survivors, api_key)
+        final = _cross_batch_dedup(survivors, client)
         print(f"  Pass 2 result: {len(survivors)} → {len(final)} stories")
     else:
         final = survivors

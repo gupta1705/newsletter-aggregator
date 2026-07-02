@@ -9,7 +9,7 @@ The Newsletter Aggregator is a 5-layer automated pipeline that fetches fresh art
 The pipeline runs sequentially in 5 distinct layers:
 1. **Config Loading**: Reads defined sources and email recipients.
 2. **Fetcher**: Pulls recent articles via RSS feeds or intelligent Web Scraping. It automatically handles duplicate detection and avoids previously sent articles.
-3. **Curator**: Uses Groq AI (Llama 3 models) to filter, select, and summarize the best stories based on a tailored editorial policy, producing structured JSON data.
+3. **Curator**: Uses Claude (Anthropic) to filter, select, and summarize the best stories based on a tailored editorial policy, producing structured JSON data. Semantic deduplication also runs on Claude.
 4. **Builder**: Renders the AI's curated JSON output into a clean, modern HTML email using Jinja2 templates.
 5. **Sender**: Dispatches the finalized email via SMTP/Gmail and updates the local cache to ensure stories are never sent twice.
 
@@ -22,7 +22,8 @@ The pipeline runs sequentially in 5 distinct layers:
   - `beautifulsoup4` (HTML parsing and extraction)
   - `jinja2` (HTML email templating)
   - `python-dotenv` (Secure environment variable management)
-- **AI Provider:** Groq (Llama 3 models) - Chosen for its ultra-fast inference speeds to quickly process dozens of articles.
+  - `anthropic` (Claude API client)
+- **AI Provider:** Anthropic Claude (`claude-sonnet-4-6`) - curation, summarization, and semantic deduplication.
 
 ## Setup & Configuration
 
@@ -33,7 +34,8 @@ The pipeline runs sequentially in 5 distinct layers:
 2. **Environment Variables:**
    Create a `.env` file in the project root with your credentials:
    ```env
-   GROQ_API_KEY=your_groq_api_key
+   ANTHROPIC_API_KEY=your_anthropic_api_key
+   GMAIL_USER=your_gmail_address
    GMAIL_APP_PASSWORD=your_gmail_app_password
    ```
 3. **Configuration:**
