@@ -1,5 +1,12 @@
 # Newsletter Aggregator
 
+<!-- header:recruiter -->
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![Claude](https://img.shields.io/badge/Curation-Claude-D97757?logo=claude&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/Scheduled-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+
+> Archived: this pipeline ran on a schedule for TVF in June 2026. Recipient addresses are kept in a repository secret, not in the code.
+
 ## Overview
 
 The Newsletter Aggregator is a 5-layer automated pipeline that fetches fresh articles from various technology and startup sources, uses AI to curate the most impactful stories, builds a beautiful HTML email digest, and automatically emails it to a list of subscribers.
@@ -50,3 +57,7 @@ Simply run the main orchestrator script to kick off the entire process:
 ```bash
 python main.py
 ```
+
+---
+
+<sub>Built for The Viral Fever (TVF). Code shared with permission; all rights reserved by TVF.</sub>
